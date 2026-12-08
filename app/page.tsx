@@ -2,14 +2,20 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-
-const readyMessage = "Get Ready";
+import { useLanguage } from "./context/LanguageContext";
 
 export default function Home() {
+  const { t } = useLanguage();
+  const readyMessage = t("getReady");
+
   const [isReady, setIsReady] = useState(false);
-  const [readyText, setReadyText] = useState("");
+  const [typedMessage, setTypedMessage] = useState({ message: "", length: 0 });
   const [showComingSoon, setShowComingSoon] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const readyText =
+    typedMessage.message === readyMessage
+      ? readyMessage.slice(0, typedMessage.length)
+      : "";
 
   useEffect(() => {
     let hideTimer: ReturnType<typeof setTimeout>;
@@ -36,14 +42,14 @@ export default function Home() {
     }
 
     const typeTimer = setTimeout(() => {
-      setReadyText(readyMessage.slice(0, readyText.length + 1));
+      setTypedMessage({ message: readyMessage, length: readyText.length + 1 });
     }, 70);
 
     return () => clearTimeout(typeTimer);
-  }, [isReady, readyText]);
+  }, [isReady, readyText, readyMessage]);
 
   const revealButton = () => {
-    setReadyText("");
+    setTypedMessage({ message: "", length: 0 });
     setIsReady(true);
   };
 
@@ -69,10 +75,17 @@ export default function Home() {
               id="coming-soon-title"
               className="coming-soon-item text-5xl font-bold tracking-[-0.06em] sm:text-7xl md:text-8xl"
             >
-              Coming <span className="text-[#e31b23]">Soon</span>
+              {t("comingSoonTitle").includes(" ") ? (
+                <>
+                  {t("comingSoonTitle").split(" ")[0]}{" "}
+                  <span className="text-[#e31b23]">{t("comingSoonTitle").split(" ").slice(1).join(" ")}</span>
+                </>
+              ) : (
+                <span className="text-[#e31b23]">{t("comingSoonTitle")}</span>
+              )}
             </h1>
             <p className="coming-soon-item mx-auto mt-5 max-w-md text-base leading-relaxed text-white/65 sm:text-lg">
-              Something exciting is on the way.
+              {t("comingSoonSubtitle")}
             </p>
             <button
               aria-label="Back to home"
@@ -87,14 +100,14 @@ export default function Home() {
               >
                 <path d="m15 18-6-6 6-6M9 12h12" />
               </svg>
-              Back to Home
+              {t("backToHome")}
             </button>
           </div>
         </section>
       ) : (
         <div className="relative flex items-center justify-center">
           <button
-            aria-label="Tampilkan tombol Get Ready"
+            aria-label="Tampilkan tombol Siap"
             className="border-0 bg-transparent p-0"
             onClick={revealButton}
             type="button"
@@ -109,7 +122,7 @@ export default function Home() {
             />
           </button>
           <button
-            aria-label="Get Ready, lihat informasi Coming Soon"
+            aria-label="Get Ready, lihat informasi"
             className={`group absolute left-1/2 top-[calc(100%+18px)] z-10 flex min-w-30 -translate-x-1/2 isolate items-center justify-center gap-[0.7rem] whitespace-nowrap rounded-[1.1rem] border-[1.5px] border-[#2d2d2d] bg-[#232323] px-[1.4rem] py-2 text-[1.1rem] font-medium tracking-[0.04em] text-white [box-shadow:6px_6px_18px_#181818cc,-6px_-6px_18px_#353535cc,inset_2px_2px_8px_#18181899,inset_-2px_-2px_8px_#35353599] [text-shadow:0_1px_4px_#0005] transition-[opacity,box-shadow,transform] duration-250 before:absolute before:left-1/2 before:top-0 before:z-0 before:h-full before:w-0 before:rounded-[1.2rem] before:bg-[#d61a1ad1] before:content-[''] before:transition-[width,left] before:duration-400 before:ease-in-out hover:before:left-0 hover:before:w-full focus-visible:before:left-0 focus-visible:before:w-full ${
               isReady
                 ? "pointer-events-auto scale-[1.03] opacity-100 [box-shadow:8px_8px_24px_#181818cc,-8px_-8px_24px_#353535cc,inset_2px_2px_8px_#18181899,inset_-2px_-2px_8px_#35353599]"

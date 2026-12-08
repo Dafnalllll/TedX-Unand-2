@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import CustomCursor from "./components/CustomCursor";
+import { LanguageProvider } from "./context/LanguageContext";
+import LanguageSwitcher from "./components/LanguageSwitcher";
+import TransitionContent from "./components/TransitionContent";
+import "./components/orbit/orbital-footer.css";
+import "./components/orbit/orbital-navigation.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,14 +23,17 @@ export const metadata: Metadata = {
   description: "TedxUNAND Official Website",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col cursor-none **:cursor-none">
-        {children}
+        <LanguageProvider>
+          <LanguageSwitcher />
+          <TransitionContent>{children}</TransitionContent>
+        </LanguageProvider>
         <CustomCursor />
       </body>
     </html>

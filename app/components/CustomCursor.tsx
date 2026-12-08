@@ -8,30 +8,54 @@ export default function CustomCursor() {
     const cursor = document.getElementById("custom-x-cursor");
     if (!cursor) return;
 
-    const moveCursor = (event: MouseEvent) => {
-      cursor.style.left = `${event.clientX - 24}px`;
-      cursor.style.top = `${event.clientY - 24}px`;
-      cursor.style.display = window.matchMedia("(min-width: 768px)").matches
-        ? "block"
-        : "none";
-    };
-    const hideCursor = () => {
-      cursor.style.display = "none";
+    const desktopPointer = window.matchMedia(
+      "(min-width: 768px) and (hover: hover) and (pointer: fine)",
+    );
+    let pointerX = 0;
+    let pointerY = 0;
+    let animationFrame: number | null = null;
+
+    const moveCursor = (event: PointerEvent) => {
+      if (!desktopPointer.matches) {
+        cursor.style.display = "none";
+        return;
+      }
+
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (animationFrame !== null) return;
+
+      animationFrame = window.requestAnimationFrame(() => {
+        cursor.style.transform = `translate3d(${pointerX - 24}px, ${pointerY - 24}px, 0)`;
+        cursor.style.display = "block";
+        animationFrame = null;
+      });
     };
 
-    document.addEventListener("mousemove", moveCursor);
+    const hideCursor = () => {
+      cursor.style.display = "none";
+      if (animationFrame !== null) {
+        window.cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+      }
+    };
+
+    document.addEventListener("pointermove", moveCursor);
     document.addEventListener("mouseleave", hideCursor);
 
     return () => {
-      document.removeEventListener("mousemove", moveCursor);
+      document.removeEventListener("pointermove", moveCursor);
       document.removeEventListener("mouseleave", hideCursor);
+      if (animationFrame !== null) {
+        window.cancelAnimationFrame(animationFrame);
+      }
     };
   }, []);
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed z-9999 hidden h-12 w-12 md:block"
+      className="pointer-events-none fixed left-0 top-0 z-9999 hidden h-12 w-12 will-change-transform"
       id="custom-x-cursor"
     >
       <Image
