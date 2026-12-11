@@ -1,14 +1,10 @@
 "use client";
 
+import { animate, type JSAnimation } from "animejs";
 import * as THREE from "three";
 import { useEffect, useRef } from "react";
 import type { DestinationIndex } from "./content";
-import {
-  createCentralCore,
-  createOrbitalRing,
-  createParticleSystem,
-  disposeScene,
-} from "./orbital-objects";
+import { createCentralKey, disposeScene } from "./key-object";
 
 type OrbitalSceneProps = {
   selectedIndex: DestinationIndex;
@@ -49,7 +45,7 @@ export default function OrbitalScene({
         powerPreference: "low-power",
       });
     } catch {
-      onError("3D rendering is unavailable. Use the menu links below to navigate.");
+      onError("3D rendering is unavailable. Use the navigation controls to navigate.");
       return;
     }
 
@@ -60,32 +56,74 @@ export default function OrbitalScene({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0x61b8dc, 0.65));
+    scene.add(new THREE.AmbientLight(0x9ab5c5, 0.7));
     const keyLight = new THREE.PointLight(0x71eaff, 26, 18);
-    keyLight.position.set(-2.2, 2.8, 3);
+    keyLight.position.set(-2.2, 2.8, 3.5);
     scene.add(keyLight);
-    const rimLight = new THREE.PointLight(0x267dff, 18, 16);
-    rimLight.position.set(3, -1.5, -2);
+    const rimLight = new THREE.PointLight(0x267dff, 22, 16);
+    rimLight.position.set(3, -1.5, -3);
     scene.add(rimLight);
+    const fillLight = new THREE.PointLight(0xc9f2ff, 12, 12);
+    fillLight.position.set(1, 2, 4);
+    scene.add(fillLight);
 
-    const root = new THREE.Group();
-    scene.add(root);
-    const core = createCentralCore(root);
-    const rings = [
-      createOrbitalRing(root, 1.45, [0.85, 0.15, 0.08], 0.48),
-      createOrbitalRing(root, 1.9, [1.12, -0.5, -0.12], 0.3),
-      createOrbitalRing(root, 2.35, [0.45, 0.78, 0.25], 0.19),
-    ];
+    const key = createCentralKey(scene);
+    const keySpin = key.userData.spin as THREE.Group;
+    const flashLight = key.children.find(
+      (child): child is THREE.PointLight => child instanceof THREE.PointLight,
+    );
+
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const particleCount = window.innerWidth < 600 ? 70 : window.innerWidth < 1000 ? 125 : 220;
-    const particles = createParticleSystem(root, particleCount);
+    const keyMaterials: THREE.MeshPhysicalMaterial[] = [];
+    key.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const materials = Array.isArray(object.material)
+        ? object.material
+        : [object.material];
+      materials.forEach((material) => {
+        if (material instanceof THREE.MeshPhysicalMaterial) {
+          keyMaterials.push(material);
+        }
+      });
+    });
+    const baseEmissiveIntensities = keyMaterials.map(
+      (material) => material.emissiveIntensity,
+    );
+    const visual = {
+      reveal: reducedMotion.matches ? 1 : 0,
+      hover: 0,
+      pulse: 0,
+    };
+
     let pointerX = 0;
     let pointerY = 0;
     let targetX = 0;
     let targetY = 0;
-    let pulse = 0;
+    let lastFrameTime = 0;
     let previousSelection = selectedRef.current;
-    let pulseUntil = 0;
+    let previousHover = hoveredRef.current;
+    let hoverAnimation: JSAnimation | null = null;
+    let interactionAnimation: JSAnimation | null = null;
+    let clickRotationAnimation: JSAnimation | null = null;
+    let entranceAnimation: JSAnimation | null = null;
+    let rotationEntranceAnimation: JSAnimation | null = null;
+
+    if (!reducedMotion.matches) {
+      keySpin.rotation.y = -0.5;
+      entranceAnimation = animate(visual, {
+        reveal: 1,
+        duration: 1100,
+        ease: "out(3)",
+      });
+      rotationEntranceAnimation = animate(keySpin.rotation, {
+        y: 0,
+        duration: 1100,
+        ease: "out(3)",
+        onComplete: () => {
+          rotationEntranceAnimation = null;
+        },
+      });
+    }
 
     const resize = () => {
       const { width, height } = host.getBoundingClientRect();
@@ -115,33 +153,75 @@ export default function OrbitalScene({
     renderer.setAnimationLoop((time) => {
       const motionEnabled = !reducedMotion.matches;
       const seconds = time * 0.001;
+      const delta = lastFrameTime
+        ? Math.min((time - lastFrameTime) / 1000, 0.05)
+        : 0;
+      lastFrameTime = time;
 
       if (selectedRef.current !== previousSelection) {
+        const selectionDelta = selectedRef.current - previousSelection;
         previousSelection = selectedRef.current;
-        pulseUntil = time + 760;
+        if (motionEnabled) {
+          let shortestStep = ((selectionDelta % 6) + 6) % 6;
+          if (shortestStep > 3) shortestStep -= 6;
+          rotationEntranceAnimation?.cancel();
+          rotationEntranceAnimation = null;
+          clickRotationAnimation?.cancel();
+          clickRotationAnimation = animate(keySpin.rotation, {
+            y: keySpin.rotation.y - shortestStep * (Math.PI / 9),
+            duration: 620,
+            ease: "inOut(3)",
+            onComplete: () => {
+              clickRotationAnimation = null;
+            },
+          });
+          interactionAnimation?.cancel();
+          visual.pulse = 0;
+          interactionAnimation = animate(visual, {
+            pulse: [0, 1, 0],
+            duration: 760,
+            ease: "out(3)",
+          });
+        }
+      }
+
+      if (hoveredRef.current !== previousHover) {
+        previousHover = hoveredRef.current;
+        hoverAnimation?.cancel();
+        if (motionEnabled) {
+          hoverAnimation = animate(visual, {
+            hover: previousHover === null ? 0 : 1,
+            duration: 420,
+            ease: "out(3)",
+          });
+        } else {
+          visual.hover = previousHover === null ? 0 : 1;
+        }
       }
 
       if (motionEnabled) {
         pointerX += (targetX - pointerX) * 0.025;
         pointerY += (targetY - pointerY) * 0.025;
-        root.rotation.x += (pointerX - root.rotation.x) * 0.018;
-        root.rotation.y += (pointerY - root.rotation.y) * 0.018;
-        root.rotation.z += 0.00016;
-        core.position.y = Math.sin(seconds * 0.7) * 0.045;
-        core.rotation.y = seconds * 0.08;
-        core.rotation.x = Math.sin(seconds * 0.28) * 0.04;
-        (core.userData.wireframe as THREE.Mesh).rotation.y = -seconds * 0.035;
-        rings[0].rotation.z += hoveredRef.current === null ? 0.00045 : 0.00065;
-        rings[1].rotation.z -= 0.00028;
-        rings[2].rotation.y += 0.0002;
-        particles.rotation.y += hoveredRef.current === null ? 0.00008 : 0.00014;
+        key.rotation.x += (pointerX - key.rotation.x) * 0.018;
+        key.rotation.y += (pointerY - key.rotation.y) * 0.018;
+        key.position.y = Math.sin(seconds * 0.7) * 0.045;
+        if (!clickRotationAnimation && !rotationEntranceAnimation) {
+          keySpin.rotation.y += delta * 0.18;
+        }
+        keySpin.rotation.x = Math.sin(seconds * 0.28) * 0.025;
       }
 
-      const selectedPulse = selectedRef.current === 0 ? 0.035 : 0.075;
-      const energyPulse = Math.max(0, (pulseUntil - time) / 760) * 0.28;
-      pulse += (selectedPulse + energyPulse - pulse) * 0.08;
-      const scale = 1 + pulse + (motionEnabled ? Math.sin(seconds * 1.25) * 0.012 : 0);
-      core.scale.setScalar(scale);
+      key.scale.setScalar((0.7 + visual.reveal * 0.3) * (1 + visual.hover * 0.06));
+      keyMaterials.forEach((material, index) => {
+        material.opacity = visual.reveal;
+        material.emissiveIntensity =
+          baseEmissiveIntensities[index] + visual.hover * 0.2 + visual.pulse * 0.55;
+      });
+      keyLight.intensity = 26 + visual.hover * 10;
+      fillLight.intensity = 12 + visual.hover * 5;
+      if (flashLight) {
+        flashLight.intensity = 2.2 + visual.hover * 1.8 + visual.pulse * 5;
+      }
       renderer.render(scene, camera);
     });
 
@@ -150,11 +230,22 @@ export default function OrbitalScene({
       renderer.setAnimationLoop(null);
       host.removeEventListener("pointermove", handlePointerMove);
       host.removeEventListener("pointerleave", handlePointerLeave);
+      entranceAnimation?.cancel();
+      hoverAnimation?.cancel();
+      interactionAnimation?.cancel();
+      clickRotationAnimation?.cancel();
+      rotationEntranceAnimation?.cancel();
       disposeScene(scene);
       renderer.dispose();
       renderer.domElement.remove();
     };
   }, [onError]);
 
-  return <div aria-hidden="true" className="orbital-canvas" ref={hostRef} />;
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 z-1 h-full w-full [&_canvas]:absolute [&_canvas]:inset-0 [&_canvas]:block [&_canvas]:h-full [&_canvas]:w-full"
+      ref={hostRef}
+    />
+  );
 }

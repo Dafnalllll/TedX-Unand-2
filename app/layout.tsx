@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import CustomCursor from "./components/CustomCursor";
+import GlobalLoader from "./components/GlobalLoader";
 import { LanguageProvider } from "./context/LanguageContext";
 import LanguageSwitcher from "./components/LanguageSwitcher";
 import TransitionContent from "./components/TransitionContent";
-import "./components/orbit/orbital-footer.css";
-import "./components/orbit/orbital-navigation.css";
+import "./components/orbit/key-navigation.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <LanguageProvider>
           <LanguageSwitcher />
           <TransitionContent>{children}</TransitionContent>
+          <GlobalLoader />
         </LanguageProvider>
         <CustomCursor />
       </body>

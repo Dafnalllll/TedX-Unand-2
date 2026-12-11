@@ -2,16 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import DestinationSections from "./DestinationSections";
-import { getDestinations, type DestinationIndex } from "./content";
+import type { DestinationIndex } from "./content";
 import OrbitalHero from "./OrbitalHero";
-import { useLanguage } from "../../context/LanguageContext";
 
 const sectionIds = ["home", "about", "projects", "services", "journal", "contact"] as const;
 
 export default function OrbitalNavigation() {
-  const { language } = useLanguage();
-  const destinations = getDestinations(language);
-
   const [selectedIndex, setSelectedIndex] = useState<DestinationIndex>(0);
   const [hoveredIndex, setHoveredIndex] = useState<DestinationIndex | null>(null);
   const [isCompact, setIsCompact] = useState(false);
@@ -55,7 +51,7 @@ export default function OrbitalNavigation() {
   };
 
   return (
-    <main className="orbital-site">
+    <main className="relative overflow-hidden bg-[#050b12] text-[#f3f6f7] [font-family:var(--font-geist-sans),sans-serif]">
       <OrbitalHero
         hoveredIndex={hoveredIndex}
         isCompact={isCompact}
@@ -70,8 +66,6 @@ export default function OrbitalNavigation() {
         onSelect={setSelectedIndex}
         selectedIndex={selectedIndex}
       />
-      {/* Reference destinations to prevent unused variable warning */}
-      <span className="sr-only" aria-hidden="true">{destinations.length}</span>
     </main>
   );
 }

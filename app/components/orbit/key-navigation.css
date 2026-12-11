@@ -1,0 +1,33 @@
+.key-nav-segment {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 13px) 0,
+    100% 13px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px)
+  );
+  opacity: 0;
+  isolation: isolate;
+}
+
+.key-nav-segment::before {
+  position: absolute;
+  top: 5px;
+  left: 16px;
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(121 207 226 / 60%), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.key-nav-segment.is-active::before {
+  background: linear-gradient(90deg, rgb(98 216 239 / 95%), transparent);
+  box-shadow: 0 0 8px rgb(98 216 239 / 50%);
+}
+
+.key-nav-segment:focus-visible {
+  filter: brightness(1.2);
+}

@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { Language } from "../../locales/translations";
 
 export const destinationsId = [
@@ -26,7 +25,7 @@ export const destinationsId = [
     name: "Proyek",
     enName: "Projects",
     eyebrow: "Ide dalam gerakan",
-    title: "Sebuah pemikiran dapat\nmengubah orbitnya.",
+    title: "Sebuah pemikiran dapat\nmengubah perspektif.",
     description:
       "Temukan pembicaraan, kolaborasi, dan eksperimen kreatif yang membawa perspektif baru ke dalam ruangan dan membawanya jauh melampaui itu.",
     detail: "Jelajahi apa yang kita buat bersama.",
@@ -45,7 +44,7 @@ export const destinationsId = [
   {
     name: "Jurnal",
     enName: "Journal",
-    eyebrow: "Catatan dari orbit",
+    eyebrow: "Catatan di balik layar",
     title: "Sinyal kecil.\nPertanyaan besar.",
     description:
       "Jurnal tentang momen di balik layar, perspektif segar, dan ide-ide yang masih kita pikirkan setelah lampu menyala.",
@@ -69,7 +68,7 @@ export const destinationsEn = [
     name: "Home",
     enName: "Home",
     eyebrow: "A new perspective",
-    title: "Ideas worth\norbiting around.",
+    title: "Ideas worth\nexploring.",
     description:
       "TEDxUniversitasAndalas is a gathering place for ideas that move us forward. Find your point of view, then follow it somewhere unexpected.",
     detail: "Independent ideas. Shared openly.",
@@ -89,7 +88,7 @@ export const destinationsEn = [
     name: "Projects",
     enName: "Projects",
     eyebrow: "Ideas in motion",
-    title: "A thought can\nchange its orbit.",
+    title: "A thought can\nchange a perspective.",
     description:
       "Discover the talks, collaborations, and creative experiments that bring new perspectives into the room and carry them far beyond it.",
     detail: "Explore what we're making together.",
@@ -108,7 +107,7 @@ export const destinationsEn = [
   {
     name: "Journal",
     enName: "Journal",
-    eyebrow: "Notes from the orbit",
+    eyebrow: "Notes from behind the scenes",
     title: "Small signals.\nBigger questions.",
     description:
       "A journal of behind-the-scenes moments, fresh perspectives, and the ideas we're still thinking about after the lights come up.",
@@ -135,9 +134,3 @@ export function getDestinations(lang: Language) {
 }
 
 export type DestinationIndex = number;
-
-export type CSSOrbitProperties = CSSProperties & {
-  "--orbit-radius": string;
-  "--orbit-speed": string;
-  "--orbit-angle": string;
-};
